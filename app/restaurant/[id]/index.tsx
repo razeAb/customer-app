@@ -1,7 +1,7 @@
 // app/restaurant/[id]/index.tsx
 // Native menu for a restaurant: sections of items, add/adjust quantities, and a
 // sticky "View cart" bar. The restaurant's own website is one tap away.
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import QuantityStepper from "../../../components/QuantityStepper";
 import RestaurantImage from "../../../components/RestaurantImage";
 import { getMenu, type MenuItem } from "../../../constants/menus";
-import { getRestaurant } from "../../../constants/restaurants";
+import { formatEta, formatRating, getRestaurant } from "../../../constants/restaurants";
 import { useCart } from "../../../lib/cart";
 import { formatPrice } from "../../../lib/money";
 
@@ -59,6 +59,23 @@ export default function RestaurantMenuScreen() {
       <View style={styles.infoCard}>
         <Text style={styles.name}>{restaurant.name}</Text>
         <Text style={styles.desc}>{restaurant.description}</Text>
+        <View style={styles.metaRow}>
+          <View style={styles.metaItem}>
+            <Ionicons name="star-outline" size={18} color={COLORS.accent} />
+            <Text style={styles.metaText}>{formatRating(restaurant)}</Text>
+            {!!restaurant.ratingCount && <Text style={styles.metaSub}>({restaurant.ratingCount})</Text>}
+          </View>
+          <View style={styles.metaItem}>
+            <MaterialCommunityIcons name="truck-fast-outline" size={18} color={COLORS.accent} />
+            <Text style={styles.metaText}>
+              {restaurant.deliveryFee === 0 ? "Free" : formatPrice(restaurant.deliveryFee)}
+            </Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Ionicons name="time-outline" size={18} color={COLORS.accent} />
+            <Text style={styles.metaText}>{formatEta(restaurant)}</Text>
+          </View>
+        </View>
         <View style={styles.infoRow}>
           <View style={[styles.statusDot, { backgroundColor: restaurant.isOpen ? COLORS.green : COLORS.red }]} />
           <Text style={[styles.status, { color: restaurant.isOpen ? COLORS.green : COLORS.red }]}>
@@ -209,6 +226,10 @@ const styles = StyleSheet.create({
   name: { fontSize: 24, fontWeight: "800", color: COLORS.text },
   desc: { marginTop: 4, fontSize: 15, color: COLORS.sub },
   infoRow: { marginTop: 12, flexDirection: "row", alignItems: "center" },
+  metaRow: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 18 },
+  metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaText: { fontSize: 15, color: COLORS.text, fontWeight: "600" },
+  metaSub: { fontSize: 14, color: COLORS.sub, marginLeft: -2 },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   status: { fontSize: 14, fontWeight: "700" },
   websiteBtn: {

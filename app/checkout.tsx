@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getRestaurant } from "../constants/restaurants";
-import { DELIVERY_FEE, useCart } from "../lib/cart";
+import { useCart } from "../lib/cart";
 import { formatPrice } from "../lib/money";
 import { PAYMENT_LABELS, type PaymentMethod, useOrders } from "../lib/orders";
 import { isValidIsraeliMobile } from "../lib/validation";
@@ -48,7 +48,7 @@ export default function CheckoutScreen() {
 
   const { lines, restaurantId, restaurantName } = cart.state;
   const restaurant = getRestaurant(restaurantId ?? undefined);
-  const total = cart.subtotal + DELIVERY_FEE;
+  const total = cart.total;
 
   const errors = {
     name: name.trim() ? "" : "Please enter your name",
@@ -75,7 +75,7 @@ export default function CheckoutScreen() {
         restaurantName,
         lines,
         subtotal: cart.subtotal,
-        deliveryFee: DELIVERY_FEE,
+        deliveryFee: cart.deliveryFee,
         total,
         delivery: { name: name.trim(), phone: phone.trim(), street: street.trim(), city: CITY, notes: notes.trim() },
         payment,
@@ -234,7 +234,7 @@ export default function CheckoutScreen() {
             </View>
             <View style={styles.sumRow}>
               <Text style={styles.sumLabel}>Delivery</Text>
-              <Text style={styles.sumValue}>{DELIVERY_FEE === 0 ? "Free" : formatPrice(DELIVERY_FEE)}</Text>
+              <Text style={styles.sumValue}>{cart.deliveryFee === 0 ? "Free" : formatPrice(cart.deliveryFee)}</Text>
             </View>
             <View style={[styles.sumRow, { marginTop: 4 }]}>
               <Text style={styles.totalLabel}>Total</Text>

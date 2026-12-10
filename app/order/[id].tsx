@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { formatEta, getRestaurant } from "../../constants/restaurants";
 import { formatPrice } from "../../lib/money";
 import { formatOrderTime, PAYMENT_LABELS, STATUS_LABELS, useOrders } from "../../lib/orders";
 
@@ -26,6 +27,8 @@ export default function OrderScreen() {
   const { getOrder } = useOrders();
   const order = typeof id === "string" ? getOrder(id) : undefined;
   const justPlaced = placed === "1";
+  const restaurant = order ? getRestaurant(order.restaurantId) : undefined;
+  const eta = restaurant ? formatEta(restaurant) : "20 min";
 
   const close = () => (justPlaced || !router.canGoBack() ? router.replace("/") : router.back());
 
@@ -68,7 +71,7 @@ export default function OrderScreen() {
           </View>
           <Text style={styles.bigTitle}>{justPlaced ? "Order placed!" : STATUS_LABELS[order.status]}</Text>
           <Text style={styles.subText}>
-            {order.restaurantName} received your order.{"\n"}Estimated delivery: 20 min
+            {order.restaurantName} received your order.{"\n"}Estimated delivery: {eta}
           </Text>
           <View style={styles.statusPill}>
             <View style={styles.statusDot} />

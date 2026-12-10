@@ -6,7 +6,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QuantityStepper from "../../../components/QuantityStepper";
-import { DELIVERY_FEE, useCart } from "../../../lib/cart";
+import { useCart } from "../../../lib/cart";
 import { confirm } from "../../../lib/confirm";
 import { formatPrice } from "../../../lib/money";
 
@@ -25,7 +25,7 @@ export default function CartScreen() {
   const router = useRouter();
   const cart = useCart();
   const { lines, restaurantId, restaurantName } = cart.state;
-  const total = cart.subtotal + DELIVERY_FEE;
+  const total = cart.total;
 
   const clearCart = async () => {
     if (await confirm("Clear cart?", "All items will be removed.", "Clear")) cart.clear();
@@ -111,7 +111,7 @@ export default function CartScreen() {
               </View>
               <View style={styles.sumRow}>
                 <Text style={styles.sumLabel}>Delivery</Text>
-                <Text style={styles.sumValue}>{DELIVERY_FEE === 0 ? "Free" : formatPrice(DELIVERY_FEE)}</Text>
+                <Text style={styles.sumValue}>{cart.deliveryFee === 0 ? "Free" : formatPrice(cart.deliveryFee)}</Text>
               </View>
               <View style={[styles.sumRow, styles.totalRow]}>
                 <Text style={styles.totalLabel}>Total</Text>

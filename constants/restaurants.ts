@@ -31,9 +31,18 @@ export type Restaurant = {
   image?: string;
   isOpen: boolean;
   categories: CategoryId[];
+  /** Average customer rating 1–5. Leave undefined for a new restaurant with no reviews yet. */
+  rating?: number;
+  /** Number of reviews behind `rating`. */
+  ratingCount?: number;
+  /** Typical delivery time in minutes. */
+  etaMinutes: number;
+  /** Delivery fee in agorot (0 = free delivery). */
+  deliveryFee: number;
 };
 
-// TODO: replace the placeholder entries (example.com URLs, guessed categories) with real data.
+// TODO: replace the placeholder entries (example.com URLs, guessed categories, and the
+// rating / ratingCount / etaMinutes / deliveryFee numbers) with each restaurant's real data.
 export const restaurants: Restaurant[] = [
   {
     id: "1",
@@ -43,6 +52,10 @@ export const restaurants: Restaurant[] = [
     image: "https://hungryresturant.netlify.app/photos/logo1.jpg",
     isOpen: true,
     categories: ["burger", "grill"],
+    rating: 4.7,
+    ratingCount: 128,
+    etaMinutes: 20,
+    deliveryFee: 0,
   },
   {
     id: "2",
@@ -51,6 +64,10 @@ export const restaurants: Restaurant[] = [
     url: "https://example.com/falafel-king",
     isOpen: false,
     categories: ["falafel"],
+    rating: 4.5,
+    ratingCount: 86,
+    etaMinutes: 15,
+    deliveryFee: 500,
   },
   {
     id: "3",
@@ -59,10 +76,29 @@ export const restaurants: Restaurant[] = [
     url: "https://example.com/grill-house",
     isOpen: true,
     categories: ["grill"],
+    rating: 4.8,
+    ratingCount: 214,
+    etaMinutes: 30,
+    deliveryFee: 1000,
   },
 ];
 
 export function getRestaurant(id: string | undefined): Restaurant | undefined {
   if (!id) return undefined;
   return restaurants.find((r) => r.id === id);
+}
+
+/** "4.7", or "New" when there are no reviews yet. */
+export function formatRating(r: Pick<Restaurant, "rating">): string {
+  return r.rating == null ? "New" : r.rating.toFixed(1);
+}
+
+/** "20 min" */
+export function formatEta(r: Pick<Restaurant, "etaMinutes">): string {
+  return `${r.etaMinutes} min`;
+}
+
+/** Delivery fee in agorot for a restaurant (0 if unknown). */
+export function getDeliveryFee(restaurantId: string | null | undefined): number {
+  return getRestaurant(restaurantId ?? undefined)?.deliveryFee ?? 0;
 }

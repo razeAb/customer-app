@@ -3,11 +3,8 @@
 // asks the user before replacing the current cart.
 import React, { createContext, useCallback, useContext, useMemo, useReducer } from "react";
 import type { MenuItem } from "../constants/menus";
-import type { Restaurant } from "../constants/restaurants";
+import { getDeliveryFee, type Restaurant } from "../constants/restaurants";
 import { confirm } from "./confirm";
-
-// Matches the "Free" delivery shown on the Home screen. Move to restaurant data when it varies.
-export const DELIVERY_FEE = 0; // agorot
 
 export type CartLine = {
   itemId: string;
@@ -56,6 +53,8 @@ type CartContextValue = {
   state: CartState;
   itemCount: number;
   subtotal: number; // agorot
+  deliveryFee: number; // agorot, from the cart's restaurant (0 when empty)
+  total: number; // agorot, subtotal + deliveryFee
   quantityOf: (itemId: string) => number;
   /** Adds one of `item`. Returns false if the user declined replacing another restaurant's cart. */
   addItem: (restaurant: Pick<Restaurant, "id" | "name">, item: Pick<MenuItem, "id" | "name" | "price">) => Promise<boolean>;
@@ -87,10 +86,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<CartContextValue>(() => {
     const itemCount = state.lines.reduce((n, l) => n + l.quantity, 0);
     const subtotal = state.lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+    const deliveryFee = state.lines.length > 0 ? getDeliveryFee(state.restaurantId) : 0;
     return {
       state,
       itemCount,
       subtotal,
+      deliveryFee,
+      total: subtotal + deliveryFee,
       quantityOf: (itemId) => state.lines.find((l) => l.itemId === itemId)?.quantity ?? 0,
       addItem,
       setQuantity: (itemId, quantity) => dispatch({ type: "setQuantity", itemId, quantity }),
