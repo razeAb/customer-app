@@ -14,8 +14,8 @@ export type Category = {
 
 // Original Home categories (same order and icons), followed by additions.
 export const CATEGORIES: Category[] = [
-  { id: "hotdog", label: "Hot Dog", icon: { set: "ion", name: "fast-food-outline" } },
-  { id: "burger", label: "Burger", icon: { set: "ion", name: "pizza-outline" } },
+  { id: "hotdog", label: "Hot Dog", icon: { set: "mci", name: "food-hot-dog" } },
+  { id: "burger", label: "Burger", icon: { set: "mci", name: "hamburger" } },
   { id: "wings", label: "Wings", icon: { set: "mci", name: "food-drumstick" } },
   { id: "grill", label: "Grill", icon: { set: "ion", name: "flame-outline" } },
   { id: "falafel", label: "Falafel", icon: { set: "mci", name: "food-variant" } },
