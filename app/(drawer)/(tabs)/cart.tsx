@@ -3,10 +3,10 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { DrawerActions } from "@react-navigation/native";
 import { useNavigation, useRouter } from "expo-router";
 import React from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QuantityStepper from "../../../components/QuantityStepper";
-import { useCart } from "../../../lib/cart";
+import { DELIVERY_FEE, useCart } from "../../../lib/cart";
 import { confirm } from "../../../lib/confirm";
 import { formatPrice } from "../../../lib/money";
 
@@ -20,9 +20,6 @@ const COLORS = {
   divider: "#ECECEE",
 };
 
-// Matches the "Free" delivery shown on the Home screen. Move to restaurant data when it varies.
-const DELIVERY_FEE = 0;
-
 export default function CartScreen() {
   const navigation = useNavigation();
   const router = useRouter();
@@ -34,12 +31,7 @@ export default function CartScreen() {
     if (await confirm("Clear cart?", "All items will be removed.", "Clear")) cart.clear();
   };
 
-  const checkout = () => {
-    // TODO: checkout screen (address, payment, place order)
-    const msg = "Checkout is coming soon.";
-    if (Platform.OS === "web") window.alert(msg);
-    else Alert.alert("Almost there", msg);
-  };
+  const checkout = () => router.push("/checkout");
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>

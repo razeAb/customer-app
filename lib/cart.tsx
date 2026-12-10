@@ -6,6 +6,9 @@ import type { MenuItem } from "../constants/menus";
 import type { Restaurant } from "../constants/restaurants";
 import { confirm } from "./confirm";
 
+// Matches the "Free" delivery shown on the Home screen. Move to restaurant data when it varies.
+export const DELIVERY_FEE = 0; // agorot
+
 export type CartLine = {
   itemId: string;
   name: string;
