@@ -1,10 +1,10 @@
-// app/index.tsx
+// app/(drawer)/(tabs)/index.tsx
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { DrawerActions } from "@react-navigation/native";
 import { Stack, useNavigation, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Dimensions, FlatList, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { restaurants } from "../constants/restaurants";
+import { restaurants } from "../../../constants/restaurants";
 
 const { width } = Dimensions.get("window");
 const SPACING = 16;
@@ -33,7 +33,7 @@ const CATEGORIES = [
 
 export default function HomeScreen() {
   const router = useRouter();
-  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const navigation = useNavigation();
 
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
@@ -54,7 +54,9 @@ export default function HomeScreen() {
         <View style={styles.surface}>
           {/* Top row */}
           <View style={styles.topRow}>
-            <Pressable style={styles.avatarBtn} onPress={() => navigation.openDrawer()}>
+            <Pressable style={styles.avatarBtn} onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+              accessibilityRole="button"
+              accessibilityLabel="Open menu">
               <Feather name="menu" size={22} color={COLORS.iconDark} />
             </Pressable>
 
@@ -66,12 +68,11 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
-            {/* ✅ Navigate to /login on press */}
             <Pressable
               style={styles.cartBtn}
-              onPress={() => router.push("/login")}
+              onPress={() => router.navigate("/cart")}
               accessibilityRole="button"
-              accessibilityLabel="Open login"
+              accessibilityLabel="Open cart"
             >
               <Ionicons name="bag-outline" size={22} color="#fff" />
               <View style={styles.badge}>

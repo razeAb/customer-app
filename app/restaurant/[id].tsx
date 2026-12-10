@@ -1,16 +1,15 @@
 // app/restaurant/[id].tsx
 import React, { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, useLocalSearchParams, useNavigation } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DrawerActions } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import { restaurants } from "../../constants/restaurants";
 
 export default function RestaurantWebView() {
   const { id, url, name } = useLocalSearchParams<{ id?: string; url?: string; name?: string }>();
-  const navigation = useNavigation();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const title = useMemo(() => {
@@ -37,12 +36,13 @@ export default function RestaurantWebView() {
     );
   }
 
-  // Normal case: hide native header to avoid double bars and overlay our own menu button
+  // Normal case: hide native header to avoid double bars and overlay our own back button
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
 
       <WebView
+        style={{ marginTop: insets.top }}
         source={{ uri: String(url) }}
         startInLoadingState
         renderLoading={() => (
@@ -52,14 +52,14 @@ export default function RestaurantWebView() {
         )}
       />
 
-      {/* Floating hamburger to open the drawer */}
+      {/* Floating back button (restaurant page sits on top of the drawer/tabs) */}
       <Pressable
-        accessibilityLabel="Open menu"
+        accessibilityLabel="Back to restaurants"
         accessibilityRole="button"
         style={[styles.menuButton, { top: insets.top + 10 }]}
-        onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       >
-        <Feather name="menu" size={22} color="#0F172A" />
+        <Feather name="chevron-left" size={24} color="#0F172A" />
       </Pressable>
     </>
   );

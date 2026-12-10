@@ -1,9 +1,11 @@
-// app/(tabs)/_layout.tsx
+// app/(drawer)/(tabs)/_layout.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -12,8 +14,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: "#FF8F2C",
         tabBarInactiveTintColor: "#6E6E73",
         tabBarStyle: {
-          height: 64,
-          paddingBottom: 10,
+          height: 72 + insets.bottom,
+          paddingBottom: 10 + insets.bottom,
           paddingTop: 8,
           borderTopWidth: 0.5,
           borderTopColor: "#ECECEE",
