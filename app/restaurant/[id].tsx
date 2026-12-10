@@ -1,73 +1,95 @@
 // app/restaurant/[id].tsx
-import React, { useMemo } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { WebView } from "react-native-webview";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { restaurants } from "../../constants/restaurants";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WebView } from "react-native-webview";
+import { getRestaurant } from "../../constants/restaurants";
 
-export default function RestaurantWebView() {
-  const { id, url, name } = useLocalSearchParams<{ id?: string; url?: string; name?: string }>();
+/** Only ever load https URLs; anything else is treated as missing. */
+function safeHttpsUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export default function RestaurantScreen() {
+  // Only the id is read from the route. The website URL always comes from our own
+  // restaurant list, so a deep link like customerapp://restaurant/1?url=... can't
+  // make the app load an arbitrary site.
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const title = useMemo(() => {
-    const decodedName = name ? decodeURIComponent(String(name)) : undefined;
-    const fallback = restaurants.find((r) => String(r.id) === String(id))?.name;
-    return decodedName || fallback || "מסעדה";
-  }, [id, name]);
+  const restaurant = getRestaurant(typeof id === "string" ? id : undefined);
+  const url = safeHttpsUrl(restaurant?.url);
 
-  // If no URL provided, show a normal Stack header + message
-  if (!url || typeof url !== "string") {
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+  const backButton = (
+    <Pressable
+      accessibilityLabel="Back to restaurants"
+      accessibilityRole="button"
+      style={[styles.backButton, { top: insets.top + 10 }]}
+      onPress={goBack}
+    >
+      <Feather name="chevron-left" size={24} color="#0F172A" />
+    </Pressable>
+  );
+
+  if (!restaurant || !url) {
     return (
-      <>
-        <Stack.Screen
-          options={{
-            title,
-            headerBackTitle: "חזרה לדף הראשי",
-            headerShown: true,
-          }}
-        />
-        <View style={styles.center}>
-          <Text>No URL provided</Text>
-        </View>
-      </>
+      <View style={[styles.center, { paddingTop: insets.top }]}>
+        <Feather name="alert-circle" size={36} color="#6E6E73" />
+        <Text style={styles.missingTitle}>{restaurant ? restaurant.name : "Restaurant not found"}</Text>
+        <Text style={styles.missingText}>
+          {restaurant ? "This restaurant's page isn't available right now." : "This link doesn't match any restaurant."}
+        </Text>
+        <Pressable style={styles.primaryBtn} onPress={goBack} accessibilityRole="button">
+          <Text style={styles.primaryBtnText}>Back to restaurants</Text>
+        </Pressable>
+      </View>
     );
   }
 
-  // Normal case: hide native header to avoid double bars and overlay our own back button
   return (
     <>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <WebView
         style={{ marginTop: insets.top }}
-        source={{ uri: String(url) }}
+        source={{ uri: url }}
         startInLoadingState
         renderLoading={() => (
-          <View style={styles.center}>
+          <View style={styles.loading}>
             <ActivityIndicator size="large" />
           </View>
         )}
       />
-
-      {/* Floating back button (restaurant page sits on top of the drawer/tabs) */}
-      <Pressable
-        accessibilityLabel="Back to restaurants"
-        accessibilityRole="button"
-        style={[styles.menuButton, { top: insets.top + 10 }]}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-      >
-        <Feather name="chevron-left" size={24} color="#0F172A" />
-      </Pressable>
+      {backButton}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  menuButton: {
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "#F3F3F5" },
+  loading: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
+  missingTitle: { marginTop: 12, fontSize: 20, fontWeight: "700", color: "#1D1D1F", textAlign: "center" },
+  missingText: { marginTop: 6, fontSize: 15, color: "#6E6E73", textAlign: "center" },
+  primaryBtn: {
+    marginTop: 20,
+    height: 50,
+    paddingHorizontal: 24,
+    borderRadius: 18,
+    backgroundColor: "#FF8F2C",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  backButton: {
     position: "absolute",
     left: 16,
     zIndex: 2,

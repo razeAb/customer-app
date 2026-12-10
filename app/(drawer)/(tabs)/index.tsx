@@ -1,12 +1,14 @@
 // app/(drawer)/(tabs)/index.tsx
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { DrawerActions } from "@react-navigation/native";
-import { Stack, useNavigation, useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Dimensions, FlatList, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { restaurants } from "../../../constants/restaurants";
+import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import RestaurantImage from "../../../components/RestaurantImage";
+import { CATEGORIES, type Category, type Restaurant, restaurants } from "../../../constants/restaurants";
+import { type CategoryFilter, filterRestaurants } from "../../../lib/filterRestaurants";
 
-const { width } = Dimensions.get("window");
 const SPACING = 16;
 const RADIUS_LG = 24;
 const RADIUS_MD = 16;
@@ -18,45 +20,72 @@ const COLORS = {
   accent: "#FF8F2C",
   pillOn: "#FFD37E",
   pillOff: "#FFFFFF",
-  pillShadow: "rgba(0,0,0,0.06)",
+  pillIconOn: "#FFFFFF",
+  pillIconOff: "#E5ECF2",
   searchBg: "#F2F2F3",
   divider: "#ECECEE",
   iconDark: "#0F172A",
 };
 
-const CATEGORIES = [
-  { id: "all", label: "All", icon: "ellipse" as const, active: true },
-  { id: "hotdog", label: "Hot Dog", icon: "fast-food-outline" as const },
-  { id: "burger", label: "Burger", icon: "pizza-outline" as const },
-  { id: "wings", label: "Wings", icon: "drumstick" as const },
-];
+const ALL_PILL = { id: "all" as const, label: "All" };
+
+function CategoryIcon({ icon, color }: { icon: Category["icon"] | null; color: string }) {
+  if (!icon) return <Ionicons name="apps-outline" size={18} color={color} />;
+  return icon.set === "mci" ? (
+    <MaterialCommunityIcons name={icon.name} size={18} color={color} />
+  ) : (
+    <Ionicons name={icon.name} size={18} color={color} />
+  );
+}
 
 export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
 
-  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>("all");
+  const [query, setQuery] = useState("");
 
   const openRestaurants = useMemo(() => restaurants.filter((r) => r.isOpen), []);
 
-  const handleOpenRestaurant = (item: any) => {
-    router.push({
-      pathname: "/restaurant/[id]",
-      params: { id: String(item.id), name: item.name, url: item.url },
-    });
+  // Only show categories that at least one open restaurant actually serves.
+  const categories = useMemo(
+    () => CATEGORIES.filter((c) => openRestaurants.some((r) => r.categories.includes(c.id))),
+    [openRestaurants],
+  );
+
+  const results = useMemo(
+    () => filterRestaurants(openRestaurants, query, activeCategory),
+    [openRestaurants, query, activeCategory],
+  );
+
+  const isFiltering = query.trim().length > 0 || activeCategory !== "all";
+
+  const handleOpenRestaurant = (item: Restaurant) => {
+    Keyboard.dismiss();
+    router.push({ pathname: "/restaurant/[id]", params: { id: item.id } });
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setActiveCategory("all");
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.bg }}>
-      <Stack.Screen options={{ headerShown: false }} />
-
-      <ScrollView contentContainerStyle={{ padding: SPACING }} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.bg }} edges={["top"]}>
+      <ScrollView
+        contentContainerStyle={{ padding: SPACING }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.surface}>
           {/* Top row */}
           <View style={styles.topRow}>
-            <Pressable style={styles.avatarBtn} onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+            <Pressable
+              style={styles.avatarBtn}
+              onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
               accessibilityRole="button"
-              accessibilityLabel="Open menu">
+              accessibilityLabel="Open menu"
+            >
               <Feather name="menu" size={22} color={COLORS.iconDark} />
             </Pressable>
 
@@ -94,7 +123,18 @@ export default function HomeScreen() {
               placeholder="Search dishes, restaurants"
               placeholderTextColor={COLORS.sub}
               returnKeyType="search"
+              value={query}
+              onChangeText={setQuery}
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="never"
+              accessibilityLabel="Search restaurants"
             />
+            {query.length > 0 && (
+              <Pressable onPress={() => setQuery("")} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
+                <Feather name="x-circle" size={18} color={COLORS.sub} />
+              </Pressable>
+            )}
           </View>
 
           {/* All Categories */}
@@ -106,25 +146,27 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
-            {CATEGORIES.map((cat) => {
-              const active = activeCategory === cat.id || (cat.id === "all" && activeCategory === "all");
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingVertical: 8 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {[ALL_PILL, ...categories].map((cat) => {
+              const active = activeCategory === cat.id;
               return (
                 <Pressable
                   key={cat.id}
-                  onPress={() => setActiveCategory(cat.id)}
-                  style={[styles.pill, { backgroundColor: cat.id === "all" && active ? COLORS.pillOn : COLORS.pillOff }, styles.shadowSm]}
+                  onPress={() => setActiveCategory(active && cat.id !== "all" ? "all" : cat.id)}
+                  style={[styles.pill, { backgroundColor: active ? COLORS.pillOn : COLORS.pillOff }, styles.shadowSm]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${cat.label} category`}
                 >
-                  <View style={styles.pillIconWrap}>
-                    {cat.id === "wings" ? (
-                      <MaterialCommunityIcons name="food-drumstick" size={18} color="#8FA2B2" />
-                    ) : (
-                      <Ionicons name={cat.icon as any} size={18} color="#8FA2B2" />
-                    )}
+                  <View style={[styles.pillIconWrap, { backgroundColor: active ? COLORS.pillIconOn : COLORS.pillIconOff }]}>
+                    <CategoryIcon icon={"icon" in cat ? cat.icon : null} color={active ? COLORS.accent : "#8FA2B2"} />
                   </View>
-                  <Text style={[styles.pillLabel, { color: COLORS.text, fontWeight: active && cat.id === "all" ? "700" : "600" }]}>
-                    {cat.label}
-                  </Text>
+                  <Text style={[styles.pillLabel, { fontWeight: active ? "700" : "600" }]}>{cat.label}</Text>
                 </Pressable>
               );
             })}
@@ -132,31 +174,57 @@ export default function HomeScreen() {
 
           {/* Open Restaurants */}
           <View style={[styles.sectionHeader, { marginTop: 8 }]}>
-            <Text style={styles.sectionTitle}>Open Restaurants</Text>
-            <Pressable style={styles.seeAllRow}>
-              <Text style={styles.seeAll}>See All</Text>
-              <Feather name="chevron-right" size={18} color={COLORS.sub} />
-            </Pressable>
+            <Text style={styles.sectionTitle}>{isFiltering ? `Results (${results.length})` : "Open Restaurants"}</Text>
+            {isFiltering ? (
+              <Pressable style={styles.seeAllRow} onPress={clearFilters} accessibilityRole="button">
+                <Text style={styles.seeAll}>Clear</Text>
+                <Feather name="x" size={16} color={COLORS.sub} />
+              </Pressable>
+            ) : (
+              <Pressable style={styles.seeAllRow}>
+                <Text style={styles.seeAll}>See All</Text>
+                <Feather name="chevron-right" size={18} color={COLORS.sub} />
+              </Pressable>
+            )}
           </View>
 
           <FlatList
-            data={openRestaurants}
-            keyExtractor={(item) => String(item.id)}
+            data={results}
+            keyExtractor={(item) => item.id}
             scrollEnabled={false}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: SPACING }}
             ItemSeparatorComponent={() => <View style={{ height: SPACING }} />}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Feather name="search" size={28} color={COLORS.sub} />
+                <Text style={styles.emptyTitle}>
+                  {isFiltering ? "No restaurants match" : "No restaurants are open right now"}
+                </Text>
+                {isFiltering && (
+                  <Pressable onPress={clearFilters} accessibilityRole="button">
+                    <Text style={styles.emptyLink}>Clear search and filters</Text>
+                  </Pressable>
+                )}
+              </View>
+            }
             renderItem={({ item }) => (
-              <Pressable onPress={() => handleOpenRestaurant(item)} style={styles.restBody}>
-                <Image source={{ uri: item.image }} style={styles.restImage} />
+              <Pressable
+                onPress={() => handleOpenRestaurant(item)}
+                style={styles.restBody}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${item.name}`}
+              >
+                <RestaurantImage uri={item.image} name={item.name} style={styles.restImage} />
                 <Text style={styles.restName}>{item.name}</Text>
                 <Text style={styles.restSub} numberOfLines={1}>
-                  {item.description || "Burger - Chiken - Riche - Wings"}
+                  {item.description}
                 </Text>
 
                 <View style={styles.metaRow}>
                   <View style={styles.metaItem}>
                     <Ionicons name="star-outline" size={18} color={COLORS.accent} />
-                    <Text style={styles.metaText}>{(item as any).rating ?? "4.7"}</Text>
+                    <Text style={styles.metaText}>4.7</Text>
                   </View>
                   <View style={styles.metaItem}>
                     <MaterialCommunityIcons name="truck-fast-outline" size={18} color={COLORS.accent} />
@@ -164,7 +232,7 @@ export default function HomeScreen() {
                   </View>
                   <View style={styles.metaItem}>
                     <Ionicons name="time-outline" size={18} color={COLORS.accent} />
-                    <Text style={styles.metaText}>{(item as any).eta ?? "20 min"}</Text>
+                    <Text style={styles.metaText}>20 min</Text>
                   </View>
                 </View>
               </Pressable>
@@ -176,7 +244,6 @@ export default function HomeScreen() {
   );
 }
 
-const CARD_WIDTH = width - SPACING * 2;
 
 const styles = StyleSheet.create({
   surface: {
@@ -257,12 +324,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#E5ECF2",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
   },
   pillLabel: { fontSize: 16, color: COLORS.text },
+  empty: { alignItems: "center", paddingVertical: 32, gap: 8 },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: COLORS.text, textAlign: "center" },
+  emptyLink: { fontSize: 15, fontWeight: "700", color: COLORS.accent },
   shadowSm: {
     shadowColor: "#000",
     shadowOpacity: 0.08,
@@ -271,8 +340,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   restBody: { paddingLeft: 10 }, // ← moves title, subtitle, and meta a bit right
-  restCard: { width: CARD_WIDTH, alignSelf: "center" },
-  restImage: { width: "100%", height: 190, borderRadius: RADIUS_MD, backgroundColor: "#C0CAD6" },
+  restImage: { width: "100%", height: 190, borderRadius: RADIUS_MD, overflow: "hidden" },
   restName: { marginTop: 12, fontSize: 22, fontWeight: "700", color: COLORS.text },
   restSub: { marginTop: 4, color: "#959AA5", fontSize: 15 },
   metaRow: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 18 },
