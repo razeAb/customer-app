@@ -7,6 +7,7 @@ import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput,
 import { SafeAreaView } from "react-native-safe-area-context";
 import RestaurantImage from "../../../components/RestaurantImage";
 import { CATEGORIES, type Category, type Restaurant, restaurants } from "../../../constants/restaurants";
+import { useCart } from "../../../lib/cart";
 import { type CategoryFilter, filterRestaurants } from "../../../lib/filterRestaurants";
 
 const SPACING = 16;
@@ -20,8 +21,6 @@ const COLORS = {
   accent: "#FF8F2C",
   pillOn: "#FFD37E",
   pillOff: "#FFFFFF",
-  pillIconOn: "#FFFFFF",
-  pillIconOff: "#E5ECF2",
   searchBg: "#F2F2F3",
   divider: "#ECECEE",
   iconDark: "#0F172A",
@@ -30,7 +29,7 @@ const COLORS = {
 const ALL_PILL = { id: "all" as const, label: "All" };
 
 function CategoryIcon({ icon, color }: { icon: Category["icon"] | null; color: string }) {
-  if (!icon) return <Ionicons name="apps-outline" size={18} color={color} />;
+  if (!icon) return <Ionicons name="ellipse" size={18} color={color} />;
   return icon.set === "mci" ? (
     <MaterialCommunityIcons name={icon.name} size={18} color={color} />
   ) : (
@@ -41,17 +40,13 @@ function CategoryIcon({ icon, color }: { icon: Category["icon"] | null; color: s
 export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const { itemCount } = useCart();
 
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
 
   const openRestaurants = useMemo(() => restaurants.filter((r) => r.isOpen), []);
 
-  // Only show categories that at least one open restaurant actually serves.
-  const categories = useMemo(
-    () => CATEGORIES.filter((c) => openRestaurants.some((r) => r.categories.includes(c.id))),
-    [openRestaurants],
-  );
 
   const results = useMemo(
     () => filterRestaurants(openRestaurants, query, activeCategory),
@@ -101,12 +96,14 @@ export default function HomeScreen() {
               style={styles.cartBtn}
               onPress={() => router.navigate("/cart")}
               accessibilityRole="button"
-              accessibilityLabel="Open cart"
+              accessibilityLabel={itemCount > 0 ? `Open cart, ${itemCount} items` : "Open cart"}
             >
               <Ionicons name="bag-outline" size={22} color="#fff" />
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>2</Text>
-              </View>
+              {itemCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{itemCount > 99 ? "99+" : itemCount}</Text>
+                </View>
+              )}
             </Pressable>
           </View>
 
@@ -152,7 +149,7 @@ export default function HomeScreen() {
             contentContainerStyle={{ paddingVertical: 8 }}
             keyboardShouldPersistTaps="handled"
           >
-            {[ALL_PILL, ...categories].map((cat) => {
+            {[ALL_PILL, ...CATEGORIES].map((cat) => {
               const active = activeCategory === cat.id;
               return (
                 <Pressable
@@ -163,8 +160,8 @@ export default function HomeScreen() {
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={`${cat.label} category`}
                 >
-                  <View style={[styles.pillIconWrap, { backgroundColor: active ? COLORS.pillIconOn : COLORS.pillIconOff }]}>
-                    <CategoryIcon icon={"icon" in cat ? cat.icon : null} color={active ? COLORS.accent : "#8FA2B2"} />
+                  <View style={styles.pillIconWrap}>
+                    <CategoryIcon icon={"icon" in cat ? cat.icon : null} color="#8FA2B2" />
                   </View>
                   <Text style={[styles.pillLabel, { fontWeight: active ? "700" : "600" }]}>{cat.label}</Text>
                 </Pressable>
@@ -324,6 +321,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
+    backgroundColor: "#E5ECF2",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,

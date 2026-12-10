@@ -3,9 +3,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCart } from "../../../lib/cart";
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { itemCount } = useCart();
   return (
     <Tabs
       screenOptions={{
@@ -42,6 +44,8 @@ export default function TabsLayout() {
         name="cart"
         options={{
           title: "Cart",
+          tabBarBadge: itemCount > 0 ? itemCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: "#FF8F2C", color: "#fff", fontSize: 11, fontWeight: "700" },
           tabBarIcon: ({ color, size }) => <Ionicons name="cart-outline" size={size} color={color} />,
         }}
       />

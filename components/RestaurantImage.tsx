@@ -1,5 +1,5 @@
 // components/RestaurantImage.tsx
-// Restaurant cover image with a fallback (restaurant initial on a tinted tile)
+// Restaurant cover image. Falls back to the original grey placeholder (with a subtle initial)
 // when there is no image or it fails to load.
 import React, { useState } from "react";
 import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
@@ -34,6 +34,6 @@ export default function RestaurantImage({ uri, name, style }: Props) {
 
 const styles = StyleSheet.create({
   image: { backgroundColor: "#C0CAD6" },
-  fallback: { backgroundColor: "#FFE3C7", alignItems: "center", justifyContent: "center" },
-  initial: { fontSize: 64, fontWeight: "800", color: "#FF8F2C" },
+  fallback: { backgroundColor: "#C0CAD6", alignItems: "center", justifyContent: "center" },
+  initial: { fontSize: 56, fontWeight: "800", color: "rgba(255,255,255,0.7)" },
 });

@@ -12,12 +12,13 @@ export type Category = {
     | { set: "mci"; name: ComponentProps<typeof MaterialCommunityIcons>["name"] };
 };
 
+// Original Home categories (same order and icons), followed by additions.
 export const CATEGORIES: Category[] = [
-  { id: "burger", label: "Burger", icon: { set: "ion", name: "fast-food-outline" } },
+  { id: "hotdog", label: "Hot Dog", icon: { set: "ion", name: "fast-food-outline" } },
+  { id: "burger", label: "Burger", icon: { set: "ion", name: "pizza-outline" } },
+  { id: "wings", label: "Wings", icon: { set: "mci", name: "food-drumstick" } },
   { id: "grill", label: "Grill", icon: { set: "ion", name: "flame-outline" } },
   { id: "falafel", label: "Falafel", icon: { set: "mci", name: "food-variant" } },
-  { id: "wings", label: "Wings", icon: { set: "mci", name: "food-drumstick" } },
-  { id: "hotdog", label: "Hot Dog", icon: { set: "mci", name: "food-hot-dog" } },
 ];
 
 export type Restaurant = {

@@ -1,11 +1,12 @@
-// app/restaurant/[id].tsx
+// app/restaurant/[id]/website.tsx
+// The restaurant's own website in an in-app browser.
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { getRestaurant } from "../../constants/restaurants";
+import { getRestaurant } from "../../../constants/restaurants";
 
 /** Only ever load https URLs; anything else is treated as missing. */
 function safeHttpsUrl(raw: string | undefined): string | undefined {
@@ -18,7 +19,7 @@ function safeHttpsUrl(raw: string | undefined): string | undefined {
   }
 }
 
-export default function RestaurantScreen() {
+export default function RestaurantWebsiteScreen() {
   // Only the id is read from the route. The website URL always comes from our own
   // restaurant list, so a deep link like customerapp://restaurant/1?url=... can't
   // make the app load an arbitrary site.
@@ -33,7 +34,7 @@ export default function RestaurantScreen() {
 
   const backButton = (
     <Pressable
-      accessibilityLabel="Back to restaurants"
+      accessibilityLabel="Back to menu"
       accessibilityRole="button"
       style={[styles.backButton, { top: insets.top + 10 }]}
       onPress={goBack}
@@ -51,7 +52,7 @@ export default function RestaurantScreen() {
           {restaurant ? "This restaurant's page isn't available right now." : "This link doesn't match any restaurant."}
         </Text>
         <Pressable style={styles.primaryBtn} onPress={goBack} accessibilityRole="button">
-          <Text style={styles.primaryBtnText}>Back to restaurants</Text>
+          <Text style={styles.primaryBtnText}>Go back</Text>
         </Pressable>
       </View>
     );
